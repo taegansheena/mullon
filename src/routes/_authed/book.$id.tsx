@@ -193,6 +193,16 @@ function NotesEditor({ book, userId }: { book: Book; userId: string }) {
     saveSoon()
   }
 
+  // Paste as plain text. Text pasted into a quote stays in that quote: inserted as text, each line, blank ones too,
+  // would become a quote of its own, which split quotes from dictation apps (they paste) into several figures.
+  const onPaste = (e: React.ClipboardEvent) => {
+    e.preventDefault()
+    const text = e.clipboardData.getData('text/plain')
+    if (currentBlock() !== 'quote') return document.execCommand('insertText', false, text)
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    document.execCommand('insertHTML', false, text.trim().split(/\s*\n\s*/).map(esc).join('<br>'))
+  }
+
   // Keep the line being written above the Note/Quote bar. iOS only scrolls it above the keyboard, which the bar sits on.
   const bar = useRef<HTMLDivElement>(null)
   const revealCaret = () => {
@@ -288,10 +298,7 @@ function NotesEditor({ book, userId }: { book: Book; userId: string }) {
           }}
           onBlur={() => save()}
           onKeyDown={onKeyDown}
-          onPaste={(e) => {
-            e.preventDefault()
-            document.execCommand('insertText', false, e.clipboardData.getData('text/plain'))
-          }}
+          onPaste={onPaste}
         />
       </div>
       <div ref={bar} className="fixed inset-x-0 top-full z-20 -translate-y-full border-t transition-opacity duration-150 bg-background px-3 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))]">
