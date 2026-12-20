@@ -15,6 +15,7 @@ import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedAccountRouteImport } from './routes/_authed/account'
 import { Route as AuthedNewRouteImport } from './routes/_authed/new'
 import { Route as AuthedBookIdRouteImport } from './routes/_authed/book.$id'
+import { Route as AuthedTopicNameRouteImport } from './routes/_authed/topic.$name'
 import { Route as AuthedBookIdEditRouteImport } from './routes/_authed/book.$id_.edit'
 
 const AuthedRoute = AuthedRouteImport.update({
@@ -46,6 +47,11 @@ const AuthedBookIdRoute = AuthedBookIdRouteImport.update({
   path: '/book/$id',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedTopicNameRoute = AuthedTopicNameRouteImport.update({
+  id: '/topic/$name',
+  path: '/topic/$name',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedBookIdEditRoute = AuthedBookIdEditRouteImport.update({
   id: '/book/$id_/edit',
   path: '/book/$id/edit',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AuthedAccountRoute
   '/new': typeof AuthedNewRoute
   '/book/$id': typeof AuthedBookIdRoute
+  '/topic/$name': typeof AuthedTopicNameRoute
   '/book/$id/edit': typeof AuthedBookIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/new': typeof AuthedNewRoute
   '/': typeof AuthedIndexRoute
   '/book/$id': typeof AuthedBookIdRoute
+  '/topic/$name': typeof AuthedTopicNameRoute
   '/book/$id/edit': typeof AuthedBookIdEditRoute
 }
 export interface FileRoutesById {
@@ -76,14 +84,28 @@ export interface FileRoutesById {
   '/_authed/new': typeof AuthedNewRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/book/$id': typeof AuthedBookIdRoute
+  '/_authed/topic/$name': typeof AuthedTopicNameRoute
   '/_authed/book/$id_/edit': typeof AuthedBookIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/sign-in' | '/account' | '/new' | '/book/$id' | '/book/$id/edit'
+    | '/'
+    | '/sign-in'
+    | '/account'
+    | '/new'
+    | '/book/$id'
+    | '/topic/$name'
+    | '/book/$id/edit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in' | '/account' | '/new' | '/' | '/book/$id' | '/book/$id/edit'
+  to:
+    | '/sign-in'
+    | '/account'
+    | '/new'
+    | '/'
+    | '/book/$id'
+    | '/topic/$name'
+    | '/book/$id/edit'
   id:
     | '__root__'
     | '/_authed'
@@ -92,6 +114,7 @@ export interface FileRouteTypes {
     | '/_authed/new'
     | '/_authed/'
     | '/_authed/book/$id'
+    | '/_authed/topic/$name'
     | '/_authed/book/$id_/edit'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +167,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedBookIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/topic/$name': {
+      id: '/_authed/topic/$name'
+      path: '/topic/$name'
+      fullPath: '/topic/$name'
+      preLoaderRoute: typeof AuthedTopicNameRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/book/$id_/edit': {
       id: '/_authed/book/$id_/edit'
       path: '/book/$id/edit'
@@ -159,6 +189,7 @@ interface AuthedRouteChildren {
   AuthedNewRoute: typeof AuthedNewRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedBookIdRoute: typeof AuthedBookIdRoute
+  AuthedTopicNameRoute: typeof AuthedTopicNameRoute
   AuthedBookIdEditRoute: typeof AuthedBookIdEditRoute
 }
 
@@ -167,6 +198,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedNewRoute: AuthedNewRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedBookIdRoute: AuthedBookIdRoute,
+  AuthedTopicNameRoute: AuthedTopicNameRoute,
   AuthedBookIdEditRoute: AuthedBookIdEditRoute,
 }
 

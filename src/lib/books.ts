@@ -11,10 +11,21 @@ export type Book = {
   owned: boolean
   /** Notes and quotes as HTML: only paragraphs, blockquotes and line breaks (see sanitize). */
   page: string
+  /**
+   * What Find topics has read on the page and the topics kept for it (see lib/topics). Undefined only in copies cached
+   * before topics existed, which then leave the stored topics alone when saved.
+   */
+  topics?: Entry[]
   /** When the book was last edited, in ms. The database keeps the most recent edit of each book. */
   updated: number
   deleted?: boolean
 }
+
+/** A quote or a paragraph of notes on a book's page, as text with its line breaks. */
+export type Block = { kind: 'quote' | 'note'; text: string }
+
+/** Blocks Find topics read together, such as a quote and the note about it, with the topics kept for them (maybe none). */
+export type Entry = { blocks: Block[]; topics: string[] }
 
 export type Row = {
   user_id: string
@@ -26,6 +37,7 @@ export type Row = {
   cover: string
   owned: boolean
   page: string
+  topics?: Entry[]
   deleted: boolean
   updated: number
 }
@@ -40,6 +52,7 @@ export const toRow = (b: Book, userId: string): Row => ({
   cover: b.cover || '',
   owned: !!b.owned,
   page: b.page || '',
+  ...(b.topics ? { topics: b.topics } : {}),
   deleted: !!b.deleted,
   updated: b.updated || 0,
 })
@@ -53,6 +66,7 @@ export const fromRow = (r: Row): Book => ({
   cover: r.cover || '',
   owned: !!r.owned,
   page: sanitize(r.page),
+  topics: Array.isArray(r.topics) ? r.topics : [],
   updated: Number(r.updated),
 })
 
@@ -120,6 +134,16 @@ export const quotes = (html: string) => {
   const t = document.createElement('template')
   t.innerHTML = html.replace(/<br>/g, '\n')
   return [...t.content.querySelectorAll('blockquote')].map((q) => q.textContent!.trim()).filter(Boolean)
+}
+
+/** The quotes and note paragraphs on a book's page, in order, leaving out empty ones. */
+export const blocks = (html: string): Block[] => {
+  const t = document.createElement('template')
+  t.innerHTML = html.replace(/<br>/g, '\n')
+  return [...t.content.children]
+    .filter((el) => el.tagName === 'BLOCKQUOTE' || el.tagName === 'P')
+    .map((el) => ({ kind: el.tagName === 'BLOCKQUOTE' ? ('quote' as const) : ('note' as const), text: el.textContent!.trim() }))
+    .filter((b) => b.text)
 }
 
 /** The last thing written on a book's page, quote or note: its bottom block, since the page keeps no time per paragraph. */

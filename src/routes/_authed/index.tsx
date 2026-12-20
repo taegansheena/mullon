@@ -1,9 +1,9 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { DepthMark } from '@/components/depth-mark'
+import { DepthMark, TopicMark } from '@/components/depth-mark'
 import { Eyebrow } from '@/components/eyebrow'
 import { Spine } from '@/components/spine'
 import { TopBar } from '@/components/top-bar'
@@ -16,19 +16,21 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUser } from '@/lib/auth'
 import { type Book, dateRange, depth, lastEntry, quotes, sanitize, status, type Status, today } from '@/lib/books'
 import { saveBooks, useBooks } from '@/lib/queries'
+import { type Topic, topicCounts, topicsOf } from '@/lib/topics'
 
-type Show = Status | 'all'
+type Show = Status | 'all' | 'topics'
 const shows: [Show, string][] = [
   ['all', 'All'],
   ['reading', 'Reading'],
   ['tbr', 'To read'],
   ['read', 'Read'],
+  ['topics', 'Topics'],
 ]
 
 export const Route = createFileRoute('/_authed/')({
-  validateSearch: (s: Record<string, unknown>): { q?: string; show?: Status } => ({
+  validateSearch: (s: Record<string, unknown>): { q?: string; show?: Exclude<Show, 'all'> } => ({
     ...(typeof s.q === 'string' && s.q ? { q: s.q } : {}),
-    ...(s.show === 'reading' || s.show === 'tbr' || s.show === 'read' ? { show: s.show } : {}),
+    ...(s.show === 'reading' || s.show === 'tbr' || s.show === 'read' || s.show === 'topics' ? { show: s.show } : {}),
   }),
   component: List,
 })
@@ -67,6 +69,7 @@ function List() {
   const [searching, setSearching] = useState(!!q)
   const needle = q.toLowerCase()
   const books = (all ?? []).filter((b) => (show === 'all' || status(b) === show) && `${b.title} ${b.author}`.toLowerCase().includes(needle))
+  const topics = useMemo(() => (show === 'topics' ? topicsOf(all ?? []) : []), [show, all])
   const groups = groupBooks(books)
 
   const setQ = (v: string) => navigate({ search: (s) => ({ ...s, q: v || undefined }), replace: true })
@@ -82,15 +85,15 @@ function List() {
                 <input
                   type="search"
                   autoFocus
-                  placeholder="Search title or author"
-                  aria-label="Search title or author"
+                  placeholder={show === 'topics' ? 'Search topics' : 'Search title or author'}
+                  aria-label={show === 'topics' ? 'Search topics' : 'Search title or author'}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
                 />
               </label>
             )}
-            <Tabs value={show} onValueChange={(v) => navigate({ search: (s) => ({ ...s, show: v === 'all' ? undefined : (v as Status) }), replace: true })}>
+            <Tabs value={show} onValueChange={(v) => navigate({ search: (s) => ({ ...s, show: v === 'all' ? undefined : (v as Exclude<Show, 'all'>) }), replace: true })}>
               <TabsList variant="line" className="h-10 gap-5 p-0">
                 {shows.map(([value, label]) => (
                   <TabsTrigger
@@ -139,6 +142,8 @@ function List() {
             </div>
           ))}
         </div>
+      ) : show === 'topics' ? (
+        <TopicList topics={topics.filter((t) => t.name.toLowerCase().includes(needle))} searching={!!q} />
       ) : isError && !all ? (
         <p className="py-12 text-center text-muted-foreground">Couldn’t load your books. Check your connection and try again.</p>
       ) : groups.length ? (
@@ -271,6 +276,38 @@ function QuoteOfTheDay({ books }: { books: Book[] }) {
         <span className="font-serif text-[15px] group-hover:underline">{quote.book.title}</span> <span className="text-muted-foreground">{quote.book.author}</span>
       </Link>
     </section>
+  )
+}
+
+/** The topics kept across all books, deepest first, each linking to its page. */
+function TopicList({ topics, searching }: { topics: Topic[]; searching: boolean }) {
+  if (!topics.length)
+    return (
+      <p className="py-12 text-center text-muted-foreground">
+        {searching ? (
+          'No topics match.'
+        ) : (
+          <>
+            No topics yet.
+            <br />
+            Open a book and tap Find topics.
+          </>
+        )}
+      </p>
+    )
+  return (
+    <div className="pt-1">
+      {topics.map((t) => (
+        <Link key={t.name} to="/topic/$name" params={{ name: t.name }} className="group flex items-center gap-3.5 border-b py-3">
+          <TopicMark topic={t} size={48} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-serif text-[18px] leading-snug group-hover:underline">{t.name}</span>
+            <span className="block text-[12.5px] text-muted-foreground tabular-nums">{topicCounts(t)}</span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+      ))}
+    </div>
   )
 }
 

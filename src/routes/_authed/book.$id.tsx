@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Navigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { BookTopics } from '@/components/book-topics'
 import { DepthMark } from '@/components/depth-mark'
 import { Eyebrow } from '@/components/eyebrow'
 import { Segmented } from '@/components/segmented'
@@ -76,6 +77,7 @@ function BookPage() {
             />
           </div>
         )}
+        <BookTopics book={book} />
       </div>
       <NotesEditor key={id} book={book} userId={user.id} />
     </>

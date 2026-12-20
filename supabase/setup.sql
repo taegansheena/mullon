@@ -35,6 +35,8 @@ begin
       alter table public.%1$I add column if not exists cover text not null default '';
       -- Whether the book is on the user's shelf.
       alter table public.%1$I add column if not exists owned boolean not null default false;
+      -- Topics kept with Find topics: [{ blocks: [{ kind, text }], topics: [name] }] (see src/lib/books.ts).
+      alter table public.%1$I add column if not exists topics jsonb not null default '[]'::jsonb;
       create index if not exists %2$I on public.%1$I (user_id, synced_at);
       alter table public.%1$I enable row level security;
       drop policy if exists "Own books only" on public.%1$I;
@@ -47,3 +49,16 @@ begin
     $f$, t, t || '_synced_at');
   end loop;
 end $$;
+
+-- One row per Find topics run, so each person can run it 20 times a day (see supabase/functions/find-topics).
+-- People can read and add their own runs but not remove them.
+create table if not exists public.topic_runs (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  ran_at timestamptz not null default now()
+);
+create index if not exists topic_runs_user_ran_at on public.topic_runs (user_id, ran_at);
+alter table public.topic_runs enable row level security;
+drop policy if exists "Own runs only" on public.topic_runs;
+create policy "Own runs only" on public.topic_runs for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+grant select, insert on public.topic_runs to authenticated;
